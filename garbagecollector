@@ -1,0 +1,109 @@
+import random
+import matplotlib.pyplot as plt
+from collections import deque
+
+# ----------------------------------------------------
+# BFS FUNCTION (Shortest path on a grid)
+# ----------------------------------------------------
+def bfs(start, end, grid_size=20):
+    """
+    BFS finds the shortest path in an unweighted grid.
+    start = (x1, y1)
+    end   = (x2, y2)
+    Returns number of steps (distance)
+    """
+
+    queue = deque([(start[0], start[1], 0)])  # (x, y, distance)
+    visited = set([(start[0], start[1])])      # keep track of visited cells
+
+    # 4 possible moves (up, down, left, right)
+    directions = [(1,0), (-1,0), (0,1), (0,-1)]
+
+    while queue:
+        x, y, dist = queue.popleft()
+
+        # If truck reaches the bin → shortest distance found
+        if (x, y) == end:
+            return dist
+
+        # Check all possible moves
+        for dx, dy in directions:
+            nx, ny = x + dx, y + dy
+
+            # Only move inside the grid
+            if 0 <= nx < grid_size and 0 <= ny < grid_size:
+                if (nx, ny) not in visited:
+                    visited.add((nx, ny))
+                    queue.append((nx, ny, dist + 1))
+
+    return float("inf")  # If unreachable (rare case)
+
+
+# ----------------------------------------------------
+# MAIN SIMULATION (Garbage Collection Agent)
+# ----------------------------------------------------
+def run_simulation():
+    grid_size = 20  # 20x20 city map
+
+    # Random positions of 3 garbage trucks
+    trucks = [(random.randint(0,19), random.randint(0,19)) for _ in range(3)]
+
+    # Random positions of 6 garbage bins
+    bins = [(random.randint(0,19), random.randint(0,19)) for _ in range(6)]
+
+    # Stores travel distance for each truck
+    total_distance = [0, 0, 0]
+
+    print("\n🚛 Garbage Collection Routing Using BFS\n")
+
+    # Each bin is assigned to the nearest truck
+    for bin_loc in bins:
+        best_truck = None
+        shortest = float("inf")
+
+        # Compare BFS distance from each truck to this bin
+        for i, truck_loc in enumerate(trucks):
+            dist = bfs(truck_loc, bin_loc, grid_size)  # shortest path using BFS
+
+            if dist < shortest:
+                shortest = dist
+                best_truck = i
+
+        # Move that truck to the bin location
+        trucks[best_truck] = bin_loc
+
+        # Add distance travelled by that truck
+        total_distance[best_truck] += shortest
+
+        print(f"Bin at {bin_loc} collected by Truck {best_truck} (distance: {shortest})")
+
+    print("\n📊 Total Distance Travelled by Each Truck:")
+    for i, d in enumerate(total_distance):
+        print(f"Truck {i} → {d} units")
+
+    return total_distance
+
+
+# ----------------------------------------------------
+# BAR GRAPH FOR VISUALIZATION
+# ----------------------------------------------------
+def plot_result(distance):
+    """
+    Simple bar graph showing total distance travelled by each truck.
+    """
+    plt.bar(["Truck 0", "Truck 1", "Truck 2"], distance)
+    plt.ylabel("Distance")
+    plt.title("Distance Travelled by Garbage Trucks (BFS Routing)")
+    plt.grid(True)
+    plt.show()
+
+
+# ----------------------------------------------------
+# MAIN EXECUTION
+# ----------------------------------------------------
+if __name__ == "__main__":
+    # Run simulation → get distances
+    distances = run_simulation()
+
+    # Plot the results
+    plot_result(distances)
